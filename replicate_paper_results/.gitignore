@@ -1,0 +1,8 @@
+# regenerable data (bash run_all.sh data); may be symlinks to another disk
+data/raw
+data/processed
+__pycache__/
+.venv/
+data/meta/tree_*.json
+data/meta/osc_index.json
+data/meta/sncosmo_cache/

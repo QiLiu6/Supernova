@@ -12,12 +12,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO))
+REPO = Path(__file__).resolve().parents[2]                      # the Supernova repository
+REPLICATION = REPO / "replicate_paper_results"                  # holds snprep/ and data/ (see its README.md)
+sys.path.insert(0, str(REPLICATION))
 from snprep.load import ModelDataset  # noqa: E402
 
-DATASET = Path("/scratch/ql2221/CodeX/SuperNova/outputs/figure3-25002397-LXnIm2/data/processed/model_spectra_ot.h5")
-OUT = Path("/scratch/ql2221/Claude/OT_project/nyu_poster_code")
+DATASET = REPLICATION / "data" / "processed" / "model_spectra_ot.h5"   # built by replicate_paper_results/run_all.sh data
+OUT = Path(__file__).resolve().parent / "results" / "per_test"   # per-test errors
 WINDOW = (3000.0, 10000.0)
 PHASES = {"Ia": (-5.0, 30.0), "II": (-120.0, 0.0)}
 HELDOUT = ("DDC10", "DDC25", "PDDEL1", "PDDEL11", "m15mlt3", "m15z2m3")

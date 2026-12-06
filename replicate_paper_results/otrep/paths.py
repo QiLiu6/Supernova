@@ -1,9 +1,13 @@
-"""Repository paths. Importing this module also makes the repository's `snprep` package importable."""
+"""Folder paths. Importing this module also makes the folder's `snprep` package importable.
+
+ROOT is this `replicate_paper_results/` folder: it holds `snprep/`, `scripts/`, `data/` and `outputs/`.
+"""
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-OUTPUT_DIR = REPO_ROOT / 'replicate_paper_results' / 'outputs'
+ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = ROOT                     # kept for older imports
+OUTPUT_DIR = ROOT / 'outputs'
 
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))

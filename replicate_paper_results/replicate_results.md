@@ -49,85 +49,28 @@ Every test runs the same set of methods. Each result is a unit-sum shape, rescal
 
 ## Running
 
-Run the commands from the repository root.
-
-**Python environment:** the scripts need numpy, h5py and matplotlib. POT is optional:
-
-- If POT is installed, `otrep` calls `ot.bregman.barycenter` directly.
-- Otherwise it uses a NumPy port of the same code. When POT is available, `tests/test_otrep.py` checks the port
-  against it.
-
-On this machine the project's `.venv` has everything: Python 3.13, NumPy 2, and astropy and extinction for the SN
-data, but no POT. It was set up as in [data/data_description.md](../data/data_description.md#building-the-h5-files-locally).
-Activate it first:
+Setup, the data build and the full run are described in [README.md](README.md). In short, from this folder:
 
 ```bash
-source .venv/bin/activate
+conda env create -f environment.yml && conda activate supernova
+bash run_all.sh          # downloads and builds the data, runs the tests and every figure script
 ```
 
-Build the data once, as described in `data/data_description.md`:
+`run_all.sh` runs the scripts in the order below. Test 1 must run before Tests 2 and 3, which read its Σ(ε) planes.
 
-```bash
-python scripts/build_blackbody.py
-```
+| Command | What | Time on 16 cores |
+|---|---|---|
+| `python tests/test_otrep.py` | checks of `otrep` | seconds |
+| `python fig2_blackbody.py` and `--alpha invT` | Fig. 2 | about 1 min each |
+| `python fig3_model_pairs.py` | Test 1 (Fig. 3), Σ(ε) planes | about 1.5 min, mostly `sinkhorn_log` |
+| `python fig5_model_windows.py` | Test 2 (Fig. 5) | under 1 min |
+| `python fig6_observed.py` | Test 3 on the observed SNe, Fig. 6 | a few min |
+| `python diagnose_exact_w2.py` | why exact W2 loses to linear interpolation | about 10 s |
+| `python moving_line.py` | toy: one moving line under each method | seconds |
 
-```bash
-python scripts/download_models.py
-```
-
-```bash
-python scripts/build_models.py
-```
-
-```bash
-python scripts/download_data.py
-```
-
-```bash
-python scripts/build_dataset.py
-```
-
-The data pipeline needs NumPy 2 (`np.trapezoid`). The replication scripts also run with NumPy 1.26.
-
-Check the shared code:
-
-```bash
-python replicate_paper_results/tests/test_otrep.py
-```
-
-Fig. 2 (about 1 minute per command on 16 cores):
-
-```bash
-python replicate_paper_results/fig2_blackbody.py
-```
-
-```bash
-python replicate_paper_results/fig2_blackbody.py --alpha invT
-```
-
-Test 1 (Fig. 3; about 1.5 minutes, mostly `sinkhorn_log`). Run it before Test 2, which reads its Σ(ε) planes:
-
-```bash
-python replicate_paper_results/fig3_model_pairs.py
-```
-
-Test 2 (Fig. 5; under a minute):
-
-```bash
-python replicate_paper_results/fig5_model_windows.py
-```
-
-Test 3 on the observed SNe (Fig. 6 and the leave-one-out check; a few minutes). It also reads the Test 1 planes:
-
-```bash
-python replicate_paper_results/fig6_observed.py
-```
-
-The diagnostics of exact W2 on the Test 1 triplets (about 10 s, no options):
-
-```bash
-python replicate_paper_results/diagnose_exact_w2.py
-```
+**POT is optional.** If it is installed, `otrep` calls `ot.bregman.barycenter` directly. Otherwise it uses a NumPy
+port of the same code; when POT is available, `tests/test_otrep.py` checks the port against it. The data pipeline
+needs NumPy 2 (`np.trapezoid`); the replication scripts also run with NumPy 1.26.
 
 Common options of the test scripts:
 

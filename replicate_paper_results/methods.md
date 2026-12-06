@@ -1,7 +1,7 @@
 # Methods of Ramirez et al. (2024)
 
 A short summary of the methods in *A novel optimal transport-based approach for interpolating spectral time
-series* (M. Ramirez et al., A&A 2024, arXiv:2409.10701v2; the PDF is in the repository root). It keeps only what
+series* (M. Ramirez et al., A&A 2024, arXiv:2409.10701v2, https://arxiv.org/abs/2409.10701). It keeps only what
 is needed to replicate the paper's OT interpolation tests. These serve as the balanced-OT baseline for our
 comparison of balanced and unbalanced OT. The paper's photometric calibration and photometric validation are
 left out.
