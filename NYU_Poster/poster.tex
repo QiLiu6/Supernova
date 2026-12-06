@@ -1,0 +1,227 @@
+% Unofficial New York University Poster Template
+% a fork of https://github.com/anishathalye/gemini
+% also refer to https://github.com/k4rtik/uchicago-poster
+
+
+
+\documentclass[final]{beamer}
+
+% ====================
+% Packages
+% ====================
+
+\usepackage[T1]{fontenc}
+ \usepackage[utf8]{luainputenc}
+\usepackage{lmodern}
+\usepackage[size=custom,width=121.92,height=91.44,scale=1.25]{beamerposter} % 48 x 36 in
+\usetheme{gemini}
+\usecolortheme{cam}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.14}
+\usepackage{anyfontsize}
+
+% ====================
+% Lengths
+% ====================
+
+% If you have N columns, choose \sepwidth and \colwidth such that
+% (N+1)*\sepwidth + N*\colwidth = \paperwidth
+\newlength{\sepwidth}
+\newlength{\colwidth}
+\setlength{\sepwidth}{0.025\paperwidth}
+\setlength{\colwidth}{0.3\paperwidth}
+
+\newcommand{\separatorcolumn}{\begin{column}{\sepwidth}\end{column}}
+
+% ====================
+% Title
+% ====================
+
+\title{Interpolating Supernova Spectra with Unbalanced Optimal Transport}
+
+\author{Yixiao Fan, Sara Vargas, Qi Liu}
+
+\institute{\href{https://github.com/Newtonpula/OT_project}{Github : Newtonpula/OT\_project} }
+
+\footercontent{L2MD, Fall 2026}
+
+ \logoleft{\includegraphics[height=5cm]{logos/nyu_long_white.png}}
+% Right: funding agencies and other affilations 
+%\logoright{\includegraphics[height=7cm]{logos/NSF.eps}}
+
+\begin{document}
+
+\begin{frame}[t]
+\begin{columns}[t]
+\separatorcolumn
+
+\begin{column}{\colwidth}
+
+  \begin{block}{1. Supernovae}
+
+    A \textbf{supernova} is the explosion of a star. 
+     \begin{enumerate}
+         \item \textbf{Type Ia}: exploding white dwarfs
+         \item \textbf{Type II}: collapsing massive stars
+     \end{enumerate}
+   \begin{itemize}
+       \item The spectrum $f_t(\lambda): \mathbb{R}^+ \times \mathbb{R}^+ \to \mathbb{R}^+$ is the intensity of the signal with wavelength $\lambda$ captured by telescope at time $t$.
+       \item The brightness is defined as $F_t= \int f_t(\lambda) d\lambda$
+   \end{itemize}
+   
+    \begin{center}\includegraphics[width=0.8\linewidth]{figures/supernova.pdf}\end{center}
+    
+  \end{block}
+
+  \begin{block}{Task }
+Given two spectra $f_a$,  $f_b$ and brightness $F_t$ at time $a < t < b$, predict the spectrum $\hat{f}_t$ to best approximate $f_t$. \\
+\textbf{Why is brightness known? }Brightness measurements are more temporally dense than spectrometry. \\
+\textbf{Procedure:} The training-testing data split and error metric, used for evaluation of reconstruction quality follow the procedure from (Ramirez et al. 2024). 
+
+
+    \begin{center}\includegraphics[width=0.6\linewidth]{NYU_Poster/figures/spectral_plot.png}\end{center}
+  \end{block}
+
+\begin{block}{Data}
+CMFGEN simulations (Dessart et al.\ 2013, 2014), as in Ramirez et al.\ (2024). $J=1400$ bins of 5\,\AA{} on 3000--10000\,\AA.
+\begin{center}
+\setlength{\tabcolsep}{12pt}\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & \textbf{SN Ia} & \textbf{SN II} \\
+\midrule
+models & 16 & 6 \\
+Time range$^*$ & $-5$ to $30$ d & $-120$ to $0$ d\\
+spectra per model / total & 12--14 / 199 & 20--27 / 138\\
+Time spacing (measurement frequency) & 2.7 d & 4.6 d\\
+\bottomrule
+day 0 is the brightest day to the star.
+\end{tabular}
+\end{center}
+
+\end{block}
+\end{column}
+
+\separatorcolumn
+
+\begin{column}{\colwidth}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\linewidth]{NYU_Poster/figures/before_and_AFter.png}
+\end{figure}
+  \begin{block}{Methodology}
+
+    \begin{itemize}
+        \item Previously, (Ramirez et al. 2024) ,on a high level, considered first normalizing both spectra: 
+            \begin{equation*}
+                \tilde{f}_a (\lambda)= \frac{f_a (\lambda)}{F_a} \qquad \tilde{f}_b (\lambda)= \frac{f_b (\lambda)}{F_b}
+            \end{equation*}
+            Then compute their W2 barycenter with weight $\alpha = \frac{t-a}{b-a}$, and rescale the resulting spectrum, $\tilde{f}_t(\lambda)$ by: 
+            \begin{equation*}
+                \hat{f}_t(\lambda) = F_t \tilde{f}_t(\lambda)
+            \end{equation*}
+        \item However, they solve the W2 barycenter problem with Sinkhorn iterations, but they do not let it converge (truncated after 10 iterations) which is effectively doing geometric averaging. Thus, we term their method "OT".
+    \end{itemize}
+    Our approach: 
+    
+    \begin{itemize}
+        \item Characterize the evolution of the spectrum via a least action principle with the unbalanced continuity equation as a constraint: 
+        \begin{equation}
+            \partial_t f_t(\lambda) + \partial_\lambda \big(v_t(\lambda)f_t(\lambda)\big) = g_t(\lambda) f_t(\lambda), \quad f_0 = f_a, \quad f_1 = f_b
+        \end{equation}
+        \item Define the action
+
+        \[
+        \mathcal A=\int_0^1\Big[\sum_{\text{bins j }}\tfrac12\,g^2_j()+\sum_{\text{bin boundaries b}}\tfrac12\big(v(b)/\ell\big)^2\Big]\,ds ,
+        \]
+        
+    \end{itemize}
+    
+    
+  \end{block}
+
+\end{column}
+
+\separatorcolumn
+
+\begin{column}{\colwidth}
+
+  \begin{exampleblock}{A highlighted block containing some math}
+
+    A different kind of highlighted block.
+
+    $$
+    \int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+    $$
+
+    Interdum et malesuada fames $\{1, 4, 9, \ldots\}$ ac ante ipsum primis in
+    faucibus. Cras eleifend dolor eu nulla suscipit suscipit. Sed lobortis non
+    felis id vulputate.
+
+    \heading{A heading inside a block}
+
+    Praesent consectetur mi $x^2 + y^2$ metus, nec vestibulum justo viverra
+    nec. Proin eget nulla pretium, egestas magna aliquam, mollis neque. Vivamus
+    dictum $\mathbf{u}^\intercal\mathbf{v}$ sagittis odio, vel porta erat
+    congue sed. Maecenas ut dolor quis arcu auctor porttitor.
+
+    \heading{Another heading inside a block}
+
+    Sed augue erat, scelerisque a purus ultricies, placerat porttitor neque.
+    Donec $P(y \mid x)$ fermentum consectetur $\nabla_x P(y \mid x)$ sapien
+    sagittis egestas. Duis eget leo euismod nunc viverra imperdiet nec id
+    justo.
+
+  \end{exampleblock}
+
+  \begin{block}{Nullam vel erat at velit convallis laoreet}
+
+    Class aptent taciti sociosqu ad litora torquent per conubia nostra, per
+    inceptos himenaeos. Phasellus libero enim, gravida sed erat sit amet,
+    scelerisque congue diam. Fusce dapibus dui ut augue pulvinar iaculis.
+
+    \begin{table}
+      \centering
+      \begin{tabular}{l r r c}
+        \toprule
+        \textbf{First column} & \textbf{Second column} & \textbf{Third column} & \textbf{Fourth} \\
+        \midrule
+        Foo & 13.37 & 384,394 & $\alpha$ \\
+        Bar & 2.17 & 1,392 & $\beta$ \\
+        Baz & 3.14 & 83,742 & $\delta$ \\
+        Qux & 7.59 & 974 & $\gamma$ \\
+        \bottomrule
+      \end{tabular}
+      \caption{A table caption.}
+    \end{table}
+
+    Donec quis posuere ligula. Nunc feugiat elit a mi malesuada consequat. Sed
+    imperdiet augue ac nibh aliquet tristique. Aenean eu tortor vulputate,
+    eleifend lorem in, dictum urna. Proin auctor ante in augue tincidunt
+    tempor. Proin pellentesque vulputate odio, ac gravida nulla posuere
+    efficitur. Aenean at velit vel dolor blandit molestie. Mauris laoreet
+    commodo quam, non luctus nibh ullamcorper in. Class aptent taciti sociosqu
+    ad litora torquent per conubia nostra, per inceptos himenaeos.
+
+
+
+  \end{block}
+
+  \begin{block}{References}
+
+    \nocite{*}
+    \footnotesize{\bibliographystyle{plain}\bibliography{poster}}
+
+  \end{block}
+
+\end{column}
+
+\separatorcolumn
+\end{columns}
+\end{frame}
+
+\end{document}

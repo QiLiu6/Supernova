@@ -1,0 +1,11 @@
+{
+ "ell_kms": 0.0,
+ "dev_error": {
+  "II": 7.907,
+  "Ia": 9.577,
+  "all": 8.742,
+  "not_converged": 0.0
+ },
+ "n_dev_tests": 10,
+ "metric": "Eq. 4 (%), 3000-10000 A, type-balanced, brightness given"
+}
