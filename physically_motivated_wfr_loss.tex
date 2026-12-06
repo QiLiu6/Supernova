@@ -1,0 +1,62 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\newcommand{\dd}{\,\mathrm{d}}
+\title{How should WFR weigh a spectral shift against a change in brightness?}
+\author{}\date{}
+\begin{document}
+\maketitle
+\noindent
+Imagine a peak that appears at a slightly longer wavelength two days later. We could explain this by moving the peak, or by letting flux fade at its old wavelength and grow at its new one. Both histories can match the observations. Wasserstein--Fisher--Rao (WFR) interpolation assigns a cost to each history. Our proposal is to set the relative costs using the rates at which spectral features typically move and change strength.
+
+\section*{What moves, and what grows?}
+Let $f_\lambda(t,\lambda)$ be nonnegative flux density per unit rest-frame wavelength. Use the coordinate $x=\log(\lambda/\lambda_*)$ for a fixed reference wavelength $\lambda_*$. A one-percent shift then covers the same distance anywhere in the spectrum. This geometry is motivated by Doppler shifts, which scale with wavelength. To preserve integrated flux, define $\rho(t,x)=\lambda f_\lambda(t,\lambda)$, so that $\rho\dd x=f_\lambda\dd\lambda$. Spectral mass in a wavelength interval means its integrated flux.
+
+Let $u$ be the rate of motion in $x$ and $g$ the local fractional growth rate. A candidate spectral history must satisfy
+\[
+ \underbrace{\partial_t\rho}_{\text{change in spectrum}}
+ =\underbrace{-\partial_x(\rho u)}_{\text{redistribution across wavelengths}}
+ +\underbrace{\rho g}_{\text{local gain or loss}} .
+\]
+A constant $u$ with $g=0$ translates a profile. A constant $g$ with $u=0$ multiplies its amplitude by $e^{g\Delta t}$. With zero flux through the wavelength boundaries, transport preserves the integrated brightness in the band. Only the source term changes that total.
+
+\section*{Where the physical weighting enters}
+Let $\sigma_u>0$ be a typical magnitude of feature drift in log-wavelength per day, and $\sigma_g>0$ a typical magnitude of fractional growth or fading per day. For observed endpoints, choose the path that matches both spectra, satisfies the balance equation, and minimizes
+\[
+ \boxed{\displaystyle
+ \mathcal A[\rho,u,g]=\frac12\int_{t_0}^{t_1}\int_X
+ \rho(t,x)\left[
+ \left(\frac{u(t,x)}{\sigma_u}\right)^2+
+ \left(\frac{g(t,x)}{\sigma_g}\right)^2
+ \right]\dd x\dd t .}
+\]
+For the same amount of flux over the same time, a shift at its typical rate costs as much as growth at its typical rate. Moving twice as fast costs four times as much. The outer factor $\rho$ accounts for how much flux undergoes the change. The two scales inside the brackets determine which kind of change is more expensive.
+
+\paragraph{An example.}
+Suppose a typical daily shift is $\Delta x=0.002$ (about $0.2\%$ in wavelength) and a typical daily log-amplitude change is $0.05$ (about $5\%$ in brightness). Moving at $u=0.002$ per day then contributes $1$ inside the brackets. Growing at $g=0.05$ per day also contributes $1$. These illustrative numbers show how two visibly different kinds of change can receive equal cost.
+
+\section*{How this gives the WFR parameter}
+For constant scales, multiplying the entire action by $2\sigma_u^2$ preserves the least-action path and gives
+\[
+ \int_{t_0}^{t_1}\int_X\rho\bigl(u^2+\delta^2g^2\bigr)\dd x\dd t,
+ \qquad \boxed{\delta=\sigma_u/\sigma_g}.
+\]
+If features commonly move appreciably while changing little in strength, $\delta$ is large and growth is relatively expensive. If features commonly brighten or fade while moving little, $\delta$ is small and the model can explain more of the change through growth or fading.
+
+The project's solver measures displacement in $y=cx$, with the speed of light $c$ in km/s. Writing $v=cu$ gives the same relative weighting in the solver's convention,
+\[
+ \frac12\iint\left[(v/\ell)^2+g^2\right]\dd\mu_t\dd t,
+ \qquad \ell=c\,\delta,\qquad \dd\mu_t=\rho(t,x)\dd x,
+\]
+up to an overall constant. Thus a larger $\ell$ makes motion cheaper relative to growth. Rescaling the time gap to a unit interval multiplies both rates by the gap duration and preserves their ratio. When an intermediate band brightness is supplied, the solver can impose it as a constraint on $\int_X\rho\dd x$. In a training loss of the form $\mathcal L_{\rm fit}+\beta\mathcal A$, $\beta$ controls the weight of the entire action relative to endpoint fit, while $\ell$ controls the tradeoff inside the action.
+
+\section*{What can the spectra tell us about the scales?}
+For a feature that approximately retains its shape between observations, write
+\[
+ \rho_2(x)\approx A\rho_1(x-s),\qquad
+ \widehat u=s/\Delta t,\qquad \widehat g=\log(A)/\Delta t .
+\]
+Here $s$ is the displacement, $A>0$ is the brightness multiplier after alignment, and $\Delta t$ is the elapsed time in days. Estimating $A$ after alignment matters because a moving peak can change the intensity of a fixed bin even when the peak retains its strength. Root-mean-square magnitudes of the two rates across suitable training pairs give one empirical choice for $\sigma_u$ and $\sigma_g$.
+
+The interpretation depends on comparable flux calibration and trackable features. Normalizing every epoch to unit flux removes information about overall brightening or fading. Blended lines can make both the shift and the amplitude ambiguous. The resulting weight expresses a preference grounded in observed spectral evolution. The endpoint spectra alone cannot identify a unique physical history.
+\end{document}
