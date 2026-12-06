@@ -40,7 +40,7 @@
 % Title
 % ====================
 
-\title{Interpolating Supernova Spectra with Unbalanced Optimal Transport}
+\title{Interpolating Supernova Spectra with Physically Informed Optimal Transport}
 
 \author{Yixiao Fan, Sara Vargas, Qi Liu}
 
@@ -131,11 +131,24 @@ day 0 is the brightest day to the star.
     \begin{itemize}
         \item Characterize the evolution of the spectrum via a least action principle with the unbalanced continuity equation as a constraint: 
         \begin{equation}
-            \partial_t f_t(\lambda) + \partial_\lambda \big(v_t(\lambda)f_t(\lambda)\big) = g_t(\lambda) f_t(\lambda), \quad f_0 = f_a, \quad f_1 = f_b
+            \partial_s f_s(\lambda) + \partial_\lambda \big(v_s(\lambda)f_s(\lambda)\big) = g_s(\lambda) f_s(\lambda), \quad f_0 = f_a, \quad f_1 = f_b
         \end{equation}
-        \item We introduce the change of variable \[x=\log(\lambda/\lambda_0)\] 
-
-        
+        \item Motivated by the Doppler approximation, $\Delta x \approx \frac{\Delta\lambda}{\lambda}
+    \approx \frac{\Delta u}{c}.$  We introduce the change of variable $x=\log(\lambda/\lambda_0)$ and equation (1) becomes:
+    \begin{equation}
+        \partial_s\rho_s(x)+\partial_x(w_s(x)\rho_s(x))=g_s(x)\rho_t(x), \quad \omega_s(x) = \frac{f_s(\lambda(x))}{\lambda(x)}
+    \end{equation}
+        \item We define the physically informed action to be:
+        \begin{equation}
+            \mathcal{A} [\rho_s(x) , \omega_s(x), g_s(x)] = \int_0^1 \Big(\omega_s^2(x) + \delta^2 |g_s(x) - g_{phys}(x)|^2\Big)\rho_s(x) ~dx ~ds
+        \end{equation}
+        \item Where $g_{phys}(x)$ is given by black body radiation, and the WFR coefficient $\delta = \frac{\sigma_\omega}{\sigma_g}$ measures the cost of transporting across wavelengths relative to the cost of creating/destroying mass within a wavelength. 
+        \item In addition, we have the brightness constraint for some $t\in[0,1]$. 
+        \item In full generality, we are completing the interpolation task by solving the following optimization problem:
+        \begin{align}
+            \hat{\rho}_s(\lambda) = \arg \min_{\rho_s(x) \in D} &\mathcal{A} [\rho_s(x) , \omega_s(x), g_s(x)] \\
+            D = \Big\{\Big(\rho_s(x) , \omega_s(x), g_s(x)\Big) &\Big| ~\text{eq(2) holds and} \int \rho_t dx = F_t\Big\}
+        \end{align}
     \end{itemize}
     
     
