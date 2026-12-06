@@ -136,7 +136,7 @@ day 0 is the brightest day to the star.
         \item Motivated by the Doppler approximation, $\Delta x \approx \frac{\Delta\lambda}{\lambda}
     \approx \frac{\Delta u}{c}.$  We introduce the change of variable $x=\log(\lambda/\lambda_0)$ and equation (1) becomes:
     \begin{equation}
-        \partial_s\rho_s(x)+\partial_x(w_s(x)\rho_s(x))=g_s(x)\rho_t(x), \quad \omega_s(x) = \frac{f_s(\lambda(x))}{\lambda(x)}
+    \partial_s\rho_s(x)+\partial_x(w_s(x)\rho_s(x))=g_s(x)\rho_t(x), \quad \omega_s(x) = \frac{f_s(\lambda(x))}{\lambda(x)}
     \end{equation}
         \item We define the physically informed action to be:
         \begin{equation}
@@ -150,88 +150,32 @@ day 0 is the brightest day to the star.
             D = \Big\{\Big(\rho_s(x) , \omega_s(x), g_s(x)\Big) &\Big| ~\text{eq(2) holds and} \int \rho_t dx = F_t\Big\}
         \end{align}
     \end{itemize}
-    
-    
   \end{block}
-
 \end{column}
 
 \separatorcolumn
 
 \begin{column}{\colwidth}
 
-  \begin{exampleblock}{A highlighted block containing some math}
-
-    A different kind of highlighted block.
-
-    $$
-    \int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
-    $$
-
-    Interdum et malesuada fames $\{1, 4, 9, \ldots\}$ ac ante ipsum primis in
-    faucibus. Cras eleifend dolor eu nulla suscipit suscipit. Sed lobortis non
-    felis id vulputate.
-
-    \heading{A heading inside a block}
-
-    Praesent consectetur mi $x^2 + y^2$ metus, nec vestibulum justo viverra
-    nec. Proin eget nulla pretium, egestas magna aliquam, mollis neque. Vivamus
-    dictum $\mathbf{u}^\intercal\mathbf{v}$ sagittis odio, vel porta erat
-    congue sed. Maecenas ut dolor quis arcu auctor porttitor.
-
-    \heading{Another heading inside a block}
-
-    Sed augue erat, scelerisque a purus ultricies, placerat porttitor neque.
-    Donec $P(y \mid x)$ fermentum consectetur $\nabla_x P(y \mid x)$ sapien
-    sagittis egestas. Duis eget leo euismod nunc viverra imperdiet nec id
-    justo.
-
+ \begin{exampleblock}{Results}
+Mean $\epsilon$ (\%, Eq.~4, 3000--10000\,\AA, Ia and II equally), 6 held-out models, 253 triplets (98 II, 155 Ia).
+\begin{center}
+\setlength{\tabcolsep}{16pt}\renewcommand{\arraystretch}{1.35}\large
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Method & II& Ia & all \\
+\midrule
+Linear, rescaled          & ? & ? & ? \\
+``OT'' (2024), rescaled    & ? & ? & ? \\
+Geometric mean, rescaled  & ? & ? & ? \\
+Ours                       & ? & ? & ? \\
+\bottomrule
+\end{tabular}
+\end{center}
+Development (838 triplets): ours ?, geometric ?, ``OT'' ?, linear ?. 
   \end{exampleblock}
-
-  \begin{block}{Nullam vel erat at velit convallis laoreet}
-
-    Class aptent taciti sociosqu ad litora torquent per conubia nostra, per
-    inceptos himenaeos. Phasellus libero enim, gravida sed erat sit amet,
-    scelerisque congue diam. Fusce dapibus dui ut augue pulvinar iaculis.
-
-    \begin{table}
-      \centering
-      \begin{tabular}{l r r c}
-        \toprule
-        \textbf{First column} & \textbf{Second column} & \textbf{Third column} & \textbf{Fourth} \\
-        \midrule
-        Foo & 13.37 & 384,394 & $\alpha$ \\
-        Bar & 2.17 & 1,392 & $\beta$ \\
-        Baz & 3.14 & 83,742 & $\delta$ \\
-        Qux & 7.59 & 974 & $\gamma$ \\
-        \bottomrule
-      \end{tabular}
-      \caption{A table caption.}
-    \end{table}
-
-    Donec quis posuere ligula. Nunc feugiat elit a mi malesuada consequat. Sed
-    imperdiet augue ac nibh aliquet tristique. Aenean eu tortor vulputate,
-    eleifend lorem in, dictum urna. Proin auctor ante in augue tincidunt
-    tempor. Proin pellentesque vulputate odio, ac gravida nulla posuere
-    efficitur. Aenean at velit vel dolor blandit molestie. Mauris laoreet
-    commodo quam, non luctus nibh ullamcorper in. Class aptent taciti sociosqu
-    ad litora torquent per conubia nostra, per inceptos himenaeos.
-
-
-
-  \end{block}
-
-  \begin{block}{References}
-
-    \nocite{*}
-    \footnotesize{\bibliographystyle{plain}\bibliography{poster}}
-
-  \end{block}
-
 \end{column}
-
 \separatorcolumn
 \end{columns}
 \end{frame}
-
 \end{document}
