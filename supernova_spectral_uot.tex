@@ -1,0 +1,187 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+\newcommand{\dd}{\,\mathrm{d}}
+\title{Physically Motivated Unbalanced Optimal Transport for Supernova Spectral Evolution}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Supernova spectra evolve through changes in line positions, widths, relative strengths, and total brightness. A dynamic unbalanced transport action describes this evolution through redistribution of nonnegative spectral flux and local relative growth or decay. We motivate a logarithmic wavelength geometry and characteristic-rate weights, distinguish constant from variable weighting, and formulate mathematical estimators of the rates. The construction is a phenomenological model; its physical motivation does not establish that its interpolating paths are actual radiative-transfer trajectories.
+\end{abstract}
+
+\section{Spectral mass and the transport--growth description}
+Let $t\in[0,T]$ denote physical elapsed time in a common rest frame, and let $\lambda\in\Lambda=[\lambda_-,\lambda_+]\subset(0,\infty)$. Write $f(t,\lambda)\geq0$ for spectral flux density per unit wavelength. The transported measure is
+\begin{equation}
+ \mu_t(\dd\lambda)=f(t,\lambda)\dd\lambda,
+ \qquad M(t)=\int_\Lambda f(t,\lambda)\dd\lambda.
+\end{equation}
+Here ``mass'' means integrated flux in the specified spectral band. It is neither ejecta mass nor, without distance and band-completion information, bolometric luminosity. Using a photon-number spectrum would define a different measure and must be stated separately.
+
+Let $v(t,\lambda)$ be wavelength displacement per unit time and $g(t,\lambda)$ relative flux growth per unit time. The balance law is
+\begin{equation}\label{eq:lambda_balance}
+ \partial_t f+\partial_\lambda(fv)=fg.
+\end{equation}
+For prescribed endpoint spectra, one minimizes an action subject to this law and the endpoints. Under zero boundary flux, $fv=0$ at $\lambda_-,\lambda_+$,
+\begin{equation}
+ \frac{\dd M}{\dd t}=\int_\Lambda fg\dd\lambda.
+\end{equation}
+Otherwise, the boundary contribution $-[fv]_{\lambda_-}^{\lambda_+}$ must also be included. Flux entering or leaving a finite observed band is not intrinsically local emission or absorption.
+
+In the convention used here, the wavelength-space Wasserstein--Fisher--Rao (WFR) action is
+\begin{equation}\label{eq:wfr_lambda}
+ \mathcal A_{\delta_\lambda}[f,v,g]
+ =\int_0^T\int_\Lambda f\bigl(v^2+\delta_\lambda^2 g^2\bigr)\dd\lambda\dd t.
+\end{equation}
+Thus $\delta_\lambda$ has wavelength units. A larger value makes relative growth more expensive compared with displacement. Numerical factors in definitions of WFR differ; every parameter relation below refers specifically to the displayed action and balance law.
+
+Changing Doppler shifts can motivate displacement of features, while heating, cooling, ionization, opacity, and radioactive energy deposition can motivate intensity changes. A nonuniform displacement field can also change feature widths. This description does not identify these physical mechanisms uniquely, impose radiative equilibrium, or assert that spectral flux follows trajectories in physical space.
+
+\section{Log-wavelength geometry and its density Jacobian}
+Choose a fixed reference wavelength $\lambda_*>0$ and define
+\begin{equation}
+ x=\log(\lambda/\lambda_*),\qquad \lambda=\lambda_*e^x,
+ \qquad \dd\lambda=\lambda\dd x.
+\end{equation}
+The reference makes the logarithm dimensionless and cancels from differences. Conservation of the spectral measure under this coordinate change requires
+\begin{equation}\label{eq:jacobian}
+ \rho(t,x)=\lambda f(t,\lambda),\qquad
+ \rho(t,x)\dd x=f(t,\lambda)\dd\lambda.
+\end{equation}
+Merely evaluating $f$ on a logarithmic grid does not turn it into a density per unit log-wavelength. Omitting the factor $\lambda$ changes the measure being modeled.
+
+The transformed displacement rate and growth field are
+\begin{equation}
+ u(t,x)=\frac{v(t,\lambda)}{\lambda},\qquad
+ \gamma(t,x)=g(t,\lambda).
+\end{equation}
+Multiplying \eqref{eq:lambda_balance} by $\lambda$ gives the exact transformed balance law
+\begin{equation}\label{eq:log_balance}
+ \partial_t\rho+\partial_x(\rho u)=\rho\gamma.
+\end{equation}
+Both $u$ and $\gamma$ have inverse-time units. If $X$ is the transformed wavelength interval, then $M(t)=\int_X\rho\dd x$.
+
+A Doppler-inspired squared ground distance is
+\begin{equation}
+ d_{\log}(\lambda_1,\lambda_2)^2
+ =\left[\log(\lambda_2/\lambda_1)\right]^2.
+\end{equation}
+For small fractional shifts, $\Delta x\simeq\Delta\lambda/\lambda$. Under a nonrelativistic line-of-sight Doppler interpretation this is approximately $\Delta V/c$, where $V$ is a signed inferred line velocity. Consequently $u\simeq (1/c)\dd V/\dd t$: the rate of spectral motion is not itself an ejecta velocity. Blending and changing line formation can invalidate a literal velocity interpretation. Equal fractional wavelength shifts have equal distance in this geometry.
+
+Choosing Euclidean transport in $x$ yields the action
+\begin{equation}\label{eq:log_action}
+ \mathcal A_\delta[\rho,u,\gamma]
+ =\int_0^T\int_X\rho(u^2+\delta^2\gamma^2)\dd x\dd t
+ =\int_0^T\int_\Lambda f\left(\frac{v^2}{\lambda^2}+\delta^2g^2\right)\dd\lambda\dd t.
+\end{equation}
+Here $\delta$ is dimensionless. This changes the transport geometry: simply rewriting \eqref{eq:wfr_lambda} in $x$ would retain a factor $\lambda^2u^2$ in its transport term. The ground distance motivates the transport term; it is not a claim that the full unbalanced endpoint cost equals a squared logarithmic displacement.
+
+\section{Characteristic-rate weighting}
+Let $\sigma_u>0$ and $\sigma_\gamma>0$ denote characteristic magnitudes of log-wavelength displacement and relative growth rates. A rate-normalized action is
+\begin{equation}\label{eq:normalized}
+ \mathcal A_{\mathrm{rate}}
+ =\int_0^T\int_X\rho\left(
+ \frac{u^2}{\sigma_u^2}+\frac{\gamma^2}{\sigma_\gamma^2}
+ \right)\dd x\dd t.
+\end{equation}
+Rates comparable to their characteristic scales incur comparable costs per unit spectral mass and time. This is a modeling preference based on typical evolution, not a consequence of a conservation law. The action has units of integrated flux times time; dividing by a fixed positive reference flux and time makes it dimensionless without changing its minimizers.
+
+If both scales are constants, then
+\begin{equation}\label{eq:constant}
+ \mathcal A_{\mathrm{rate}}
+ =\frac{1}{\sigma_u^2}\mathcal A_\delta,
+ \qquad \boxed{\delta=\frac{\sigma_u}{\sigma_\gamma}}.
+\end{equation}
+For fixed endpoints, duration, and admissible paths, multiplication of the entire objective by a positive constant preserves minimizers. It does not preserve the numerical action value. If other penalties are added, their relative coefficients must also be accounted for. In wavelength geometry, the analogous relation is $\delta_\lambda=\sigma_v/\sigma_g$, with wavelength units; it cannot be transferred numerically to log-wavelength geometry without changing units and rate definitions.
+
+\section{Variable weights: ratio versus full normalization}
+Suppose instead that the scales are prescribed functions of time and log-wavelength. The full normalized action is
+\begin{align}
+ \mathcal A_{\mathrm{full}}
+ &=\int_0^T\int_X\rho\bigl(a(t,x)u^2+b(t,x)\gamma^2\bigr)\dd x\dd t,\\
+ a&=\sigma_u^{-2},\qquad b=\sigma_\gamma^{-2},\qquad
+ \delta(t,x)^2=\frac{b}{a}=\frac{\sigma_u^2}{\sigma_\gamma^2}.
+\end{align}
+Pointwise factorization gives
+\begin{equation}
+ \mathcal A_{\mathrm{full}}
+ =\int_0^T\int_X\rho\,a(t,x)
+ \bigl(u^2+\delta(t,x)^2\gamma^2\bigr)\dd x\dd t.
+\end{equation}
+In contrast, the ratio-only action is
+\begin{equation}
+ \mathcal A_{\mathrm{ratio}}
+ =\int_0^T\int_X\rho
+ \bigl(u^2+\delta(t,x)^2\gamma^2\bigr)\dd x\dd t.
+\end{equation}
+These objectives are generally different. The ratio controls the local preference between growth and transport, whereas $a$ also controls the cost of activity at different positions and times. Dropping a nonconstant $a$ changes that preference across the domain, even when $\delta$ is constant. The constant-multiple equivalence holds when $a$ is a positive global constant. Special coincidences of minimizers are possible but do not imply general equivalence. A time reparameterization or density rescaling also changes the balance law, time interpretation, or endpoint data and cannot silently remove this distinction.
+
+For a regular nondegenerate weighted action, assume the prescribed weights are measurable and bounded above and below by strictly positive constants. Explicit phase dependence describes a time-dependent action; without additional structure it need not define a time-independent distance between spectra.
+
+\section{Mathematical estimation of characteristic rates}
+\subsection{Local shift and scale model}
+Consider two spectra from the same supernova at physical times $t_i<t_{i+1}$ and let $\Delta t_i=t_{i+1}-t_i$. In a window $W\subset X$, assume approximately constant displacement and growth rates over the interval and local preservation of shape. Equation \eqref{eq:log_balance} then has the local translation--growth form
+\begin{equation}
+ \rho_{i+1}(x)\approx A\rho_i(x-s),\qquad
+ s=u\Delta t_i,\quad A=\exp(\gamma\Delta t_i)>0.
+\end{equation}
+A mathematical estimator is
+\begin{equation}
+ (\widehat s_i,\widehat A_i)\in
+ \mathop{\mathrm{arg\,min}}_{s\in S,\ A>0}
+ \int_W w_i(x)\bigl[\rho_{i+1}(x)-A\rho_i(x-s)\bigr]^2\dd x,
+\end{equation}
+where $w_i\geq0$ is a specified observation weight and $S$ restricts shifts to those for which the spectra are defined throughout the window. Assuming a finite positive minimizing amplitude exists, define
+\begin{equation}
+ \widehat u_i=\frac{\widehat s_i}{\Delta t_i},\qquad
+ \widehat\gamma_i=\frac{\log\widehat A_i}{\Delta t_i}.
+\end{equation}
+For a fixed $s$ with positive denominator, the unconstrained least-squares amplitude is
+\begin{equation}
+ A_*(s)=\frac{\int_W w_i(x)\rho_{i+1}(x)\rho_i(x-s)\dd x}
+ {\int_W w_i(x)\rho_i(x-s)^2\dd x}.
+\end{equation}
+This expression satisfies the strict positivity constraint only when its numerator is positive. Zero signal or a zero optimal amplitude does not yield a finite logarithmic growth estimate.
+
+The density Jacobian is essential even in this estimator. A log-space shift and amplitude imply
+\begin{equation}
+ f_{i+1}(\lambda)\approx A e^{-s}f_i(\lambda e^{-s}).
+\end{equation}
+Thus an amplitude fitted to raw per-wavelength densities under a wavelength dilation is not directly $A$. For an isolated feature integrated over corresponding moving intervals, its positive integrated flux satisfies $M_{\mathrm{feature},i+1}\approx A M_{\mathrm{feature},i}$. Fixed-window integrals may also change through boundary transport.
+
+\subsection{Aggregation into characteristic magnitudes}
+Let $k=1,\ldots,N$ index admissible observation-pair and feature-window measurements from a specified training population. For fixed nonnegative aggregation weights $q_k$ summing to one, define
+\begin{equation}
+ \widehat\sigma_u=\left(\sum_kq_k\widehat u_k^2\right)^{1/2},\qquad
+ \widehat\sigma_\gamma=\left(\sum_kq_k\widehat\gamma_k^2\right)^{1/2},\qquad
+ \widehat\delta=\frac{\widehat\sigma_u}{\widehat\sigma_\gamma}.
+\end{equation}
+These are uncentered root-mean-square magnitudes, not standard deviations about a mean: a persistent drift contributes to the scale. The choice of population and weights determines whether the estimate represents typical features, typical objects, or mass-weighted activity. None of these choices is automatic.
+
+At a population level, phase- and wavelength-dependent scales can be expressed as conditional second moments,
+\begin{equation}
+ \sigma_u(t,x)^2=\mathbb E[\widehat u^2\mid\text{phase}=t,\ \text{location}=x],\qquad
+ \sigma_\gamma(t,x)^2=\mathbb E[\widehat\gamma^2\mid\text{phase}=t,\ \text{location}=x].
+\end{equation}
+Here phase must have a common physical definition across objects. Such moments describe observed estimators; they equal moments of latent physical rates only under additional assumptions about bias, noise, and model error. Measurement uncertainty contributes to second moments, and division by small $\Delta t$ can amplify rate uncertainty. Vanishing estimated scales make inverse-rate weights singular and fall outside the positive-scale formulation above.
+
+\section{Assumptions and interpretation}
+The balance law alone does not identify transport and growth. Wherever $\rho>0$, for any admissible candidate $u$ it gives
+\begin{equation}
+ \gamma=\frac{\partial_t\rho+\partial_x(\rho u)}{\rho}.
+\end{equation}
+Consequently, spectra alone do not provide a unique decomposition. Local translation and scaling supply extra assumptions. Broadening, overlapping lines, continuum evolution, and disappearing features can violate them; flat or repetitive spectra can make the estimated shift ambiguous.
+
+Spectra must represent comparable nonnegative measures on a common wavelength frame, with compatible flux calibration and time units. Signed continuum-subtracted absorption residuals are not directly admissible nonnegative OT densities. Independent normalization of each spectrum removes absolute brightness information, so estimated growth then describes the normalized representation. Multiplicative calibration errors can also be indistinguishable from growth. Endpoint observations alone cannot resolve these ambiguities.
+
+The displayed formulas use physical elapsed time. If $\tau=t/T\in[0,1]$, the transformed rates are $u_\tau=Tu$ and $\gamma_\tau=T\gamma$; their characteristic scales must transform in the same way. The ratio $\delta$ is unchanged, but the action and individual rate units must be transformed consistently.
+
+Finite-action paths satisfy the balance law weakly when classical derivatives are unavailable. In flux variables $m=\rho u$ and $r=\rho\gamma$, the weighted integrand is $(am^2+br^2)/\rho$ for $\rho>0$, with value zero at $(\rho,m,r)=(0,0,0)$ and infinity at $\rho=0$ otherwise. This convention avoids dividing by zero and accommodates nonnegative spectra with vacuum regions.
+
+All characteristic-rate statements are conditional on the selected spectral representation, calibration, temporal sampling, and population. Estimating them from observed training spectra is independent of an OT fit, but not independent of these assumptions. Held-out target spectra must not enter the rate estimates. No dataset-specific scales or empirical improvement claims are asserted here. The resulting action is a physically motivated preference among possible spectral evolutions, whose interpretation rests on the assumptions stated above.
+\end{document}
