@@ -1,0 +1,36 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\newcommand{\dd}{\,\mathrm{d}}
+\title{How should WFR weigh a spectral shift against a change in brightness?}
+\author{}\date{}
+\begin{document}
+\maketitle
+\noindent
+Wasserstein--Fisher--Rao (WFR) interpolation describes spectral evolution through transport of flux across wavelengths and local brightening or fading. The observed endpoint spectra can admit several such histories. The action determines which history the model prefers.
+
+\section*{What moves, and what grows?}
+Let $f_\lambda(t,\lambda)$ be nonnegative flux density per unit rest-frame wavelength. Use $x=\log(\lambda/\lambda_*)$ for a fixed reference wavelength $\lambda_*$. In this coordinate, equal fractional wavelength shifts have equal distance, as motivated by Doppler shifts. The corresponding density is $\rho(t,x)=\lambda f_\lambda(t,\lambda)$, so $\rho\,\dd x=f_\lambda\,\dd\lambda$ is the integrated flux in a spectral interval.
+
+Let $u$ be the rate of motion in $x$ and $g$ the local fractional growth rate. A candidate spectral history must satisfy
+\[
+ \underbrace{\partial_t\rho}_{\text{change in spectrum}}
+ =\underbrace{-\partial_x(\rho u)}_{\text{redistribution across wavelengths}}
+ +\underbrace{\rho g}_{\text{local gain or loss}} .
+\]
+With zero flux through the wavelength boundaries, transport preserves integrated brightness in the band. The source term $\rho g$ determines how that total changes.
+
+\section*{Where the physical weighting enters}
+Let $g_{\mathrm{physical}}(t,x)$ be the signed rate of local brightening or fading expected after accounting for spectral motion. Let $\sigma_u>0$ be a typical magnitude of spectral drift and $\sigma_r>0$ a typical magnitude of departure from the expected growth rate. Among paths satisfying the balance equation and matching both endpoint spectra, choose the one minimizing
+\[
+ \boxed{\displaystyle
+ \mathcal A[\rho,u,g]=\frac12\int_{t_0}^{t_1}\int_X
+ \rho\left[
+ \left(\frac{u}{\sigma_u}\right)^2+
+ \left(\frac{g-g_{\mathrm{physical}}}{\sigma_r}\right)^2
+ \right]\dd x\dd t .}
+\]
+The transport term has the form of kinetic energy because it weights squared spectral speed by the amount of flux moving. The growth term penalizes the departure of $g$ from its expected value. When $g=g_{\mathrm{physical}}$, the growth penalty is zero even if the spectrum is fading. The full rate $g$ still governs the change in flux through the balance equation.
+
+The two scales set the relative costs. A larger $\sigma_u$ makes a given shift cheaper, and a larger $\sigma_r$ makes a given departure from expected growth cheaper. Setting $g_{\mathrm{physical}}=0$ recovers the rate-weighted WFR action that penalizes brightening and fading equally.
+\end{document}

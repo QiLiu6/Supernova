@@ -1,49 +1,72 @@
-"""Choose the WFR length scale ell (km/s) on the 16 dev models.
+"""Choose delta on the 16 dev models (decisions D3, D7). delta is the only fitted parameter: for every triplet,
+rho_s, w_s and g_s are the solution of its own least-action problem, and g_phys comes from its black-body fit.
 
-ell is the only parameter of the method: the action's overall scale does not change its minimizer, and the number of
-time steps is a numerical setting. We solve every dev test for each ell on a log grid, then on a finer grid around the
-best one, and keep the ell with the lowest type-balanced Eq. 4 error. Held-out models are never used.
+Search (around the physical prior delta0 = sigma_omega / sigma_g, results/prior.json from prior.py):
+  coarse  delta0 * 10^{-2, -1.5, ..., 1}; each triplet is solved in increasing delta, each solve warm-started
+          from the previous one
+  fine    best coarse delta * 10^{-0.25, 0, +0.25} (cold at the best coarse delta, then warm)
+The delta with the lowest type-balanced dev Eq. 4 error wins. The fit uses K = 8 time steps (refinement check: the
+mean error moves by ~0.02 pp from K = 8 to 32); the reported scores (evaluate.py) use K = 16. Held-out models are
+never loaded.
 
-    python fit.py [--workers N] [--limit N]
-writes results/params.json, results/fit_grid.csv (and the per-test errors under data.OUT/fit/).
+    python fit.py [--workers N] [--limit N] [--K 8]
+writes results/params.json, results/fit_grid.csv and the per-test errors in data.SCRATCH/fit_dev.csv.
 """
 import argparse
 import json
 import os
+import time
 from multiprocessing import Pool
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+import blackbody as bb
 import data
-from Constraint_UOT_Solver import solve
+from solver import solve, time_grid
 
-RESULTS = Path(__file__).resolve().parent / "results"
-GRID = [0.0, 30.0, 100.0, 300.0, 1000.0, 3000.0, 10000.0]
 MODELS = None                                                    # set before forking the workers
+K_EVAL = 16
 
 
-def predict(row, ell, constrained=True):
-    """WFR prediction of the hidden spectrum of one test (constrained, or the geodesic rescaled afterwards)."""
+def predict(m, row, delta, K=K_EVAL, start=None):
+    """Prediction of the hidden spectrum of one test (bin masses) and the solver info."""
+    M_a, M_b, F_t = m["mass"][row.i], m["mass"][row.k], m["mass"][row.j].sum()
+    ref = bb.reference(M_a, M_b, row.alpha, F_t, m["edges"], time_grid(row.alpha, K)[0])
+    kw = dict(start=start, mu_start=-3.0) if start is not None else dict(R=ref["R"])
+    return solve(M_a, M_b, row.alpha, F_t, m["edges"], delta, ref["g_phys"], K=K, **kw)
+
+
+def _chain(job):
+    """Solve one test for a list of deltas (warm-started in order); one result row per delta."""
+    row, deltas, K = job
     m = MODELS[row.model]
-    total = m["flux"][row.j].sum()
-    rho, info = solve(m["flux"][row.i], m["flux"][row.k], row.alpha, total if constrained else None,
-                      data.doppler_distances(m["wave"]), ell)
-    return rho * (total / rho.sum()), info
+    out, start = [], None
+    for delta in deltas:
+        t0 = time.time()
+        rho, info = predict(m, row, delta, K, start)
+        if not info["converged"] and start is not None:              # fall back to a cold start
+            rho, info = predict(m, row, delta, K)
+        start = info
+        out.append(dict(model=row.model, type=row.type, i=row.i, j=row.j, k=row.k, alpha=row.alpha, gap=row.gap,
+                        delta=delta, eps=data.eps(m["mass"][row.j], rho), converged=info["converged"],
+                        iterations=info["iterations"], seconds=time.time() - t0))
+    return out
 
 
-def _score(args):
-    row, ell = args
-    rho, info = predict(row, ell)
-    return dict(model=row.model, type=row.type, i=row.i, j=row.j, k=row.k, ell=ell,
-                eps=data.eps(MODELS[row.model]["flux"][row.j], rho), converged=info["converged"])
-
-
-def sweep(tests, ells, workers):
-    jobs = [(row, ell) for ell in ells for row in data.records(tests)]
+def sweep(tests, deltas, K, workers):
+    jobs = sorted([(row, deltas, K) for row in data.records(tests)], key=lambda j: -j[0].gap)
     with Pool(workers) as pool:
-        return pd.DataFrame(pool.map(_score, jobs, chunksize=4))
+        return pd.DataFrame([r for rows in pool.map(_chain, jobs, chunksize=1) for r in rows])
+
+
+def summarize(res):
+    grid = data.table(res, by="delta")
+    stats = res.groupby("delta").agg(not_converged=("converged", lambda c: int((~c).sum())),
+                                     iterations=("iterations", "mean"), seconds=("seconds", "mean"))
+    grid = grid.join(stats).sort_index()
+    grid.insert(0, "delta_kms", data.C_KMS * grid.index)
+    return grid
 
 
 def main():
@@ -51,28 +74,34 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--workers", type=int, default=int(os.environ.get("SLURM_CPUS_PER_TASK", 2)))
     p.add_argument("--limit", type=int, help="random subset of dev tests (quick check)")
+    p.add_argument("--K", type=int, default=8)
     args = p.parse_args()
-    MODELS = data.load()
-    tests = data.tests(MODELS, "dev")
+    MODELS = data.load("dev")
+    assert not any(m["heldout"] for m in MODELS.values())
+    tests = data.tests(MODELS)
     if args.limit:
         tests = tests.sample(args.limit, random_state=0)
+    delta0 = json.load(open(data.RESULTS / "prior.json"))["all"]["delta0"]
 
-    coarse = sweep(tests, GRID, args.workers)
-    best = data.table(coarse.assign(method=coarse.ell)).index[0]
-    fine = [] if best == 0 else [best * f for f in (0.5, 0.7, 1.4, 2.0)]
-    res = pd.concat([coarse, sweep(tests, fine, args.workers)]) if fine else coarse
-
-    grid = data.table(res.assign(method=res.ell)).rename_axis("ell").sort_index()
-    grid["not_converged"] = res.groupby("ell").converged.apply(lambda c: int((~c).sum()))
-    ell = float(grid["all"].idxmin())
-    RESULTS.mkdir(exist_ok=True)
-    (data.OUT / "fit").mkdir(parents=True, exist_ok=True)
-    res.to_csv(data.OUT / "fit" / "dev_tests.csv", index=False)
-    grid.round(3).to_csv(RESULTS / "fit_grid.csv")
-    json.dump(dict(ell_kms=ell, dev_error=grid.loc[ell].round(3).to_dict(), n_dev_tests=len(tests),
-                   metric="Eq. 4 (%), 3000-10000 A, type-balanced, brightness given"),
-              open(RESULTS / "params.json", "w"), indent=1)
-    print(grid.round(3).to_string(), f"\nchosen ell = {ell:g} km/s")
+    coarse = sweep(tests, [delta0 * 10 ** e for e in (-2, -1.5, -1, -0.5, 0, 0.5, 1)], args.K, args.workers)
+    best = float(summarize(coarse)["all"].idxmin())
+    fine = sweep(tests, [best, best * 10 ** -0.25, best * 10 ** 0.25], args.K, args.workers)
+    fine = fine[fine.delta != best]                                 # best was already scored in the coarse pass
+    res = pd.concat([coarse, fine], ignore_index=True)
+    grid = summarize(res)
+    delta = float(grid["all"].idxmin())
+    params = dict(delta=delta, delta_kms=data.C_KMS * delta, delta0=delta0, delta0_kms=data.C_KMS * delta0,
+                  K_fit=args.K, K=K_EVAL, n_dev_tests=len(tests),
+                  dev_error_K_fit=grid.loc[delta, ["II", "Ia", "all"]].round(3).to_dict(),
+                  at_grid_edge=bool(delta in (grid.index.min(), grid.index.max())),
+                  metric="Eq. 4 (%), 3000-10000 A, type-balanced, brightness given")
+    tag = f"_limit{args.limit}" if args.limit else ""
+    data.SCRATCH.mkdir(parents=True, exist_ok=True)
+    res.to_csv(data.SCRATCH / f"fit_dev{tag}.csv", index=False)
+    grid.round(4).to_csv(data.RESULTS / f"fit_grid{tag}.csv")
+    json.dump(params, open(data.RESULTS / f"params{tag}.json", "w"), indent=1)
+    print(grid.round(3).to_string())
+    print(json.dumps(params, indent=1))
 
 
 if __name__ == "__main__":

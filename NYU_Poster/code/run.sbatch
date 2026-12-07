@@ -1,14 +1,25 @@
 #!/bin/bash
-# Fit ell on the 16 dev models, then evaluate on the 6 held-out models (brightness given).
-# Usage: sbatch run.sbatch   (from NYU_Poster/code)
-#SBATCH --job-name=wfr_poster
+# Prior and delta fit on the 16 dev models, then evaluation on held-out and dev, then figures.
+# Usage (from NYU_Poster/code):  sbatch run.sbatch            # or STEPS="evaluate figures" sbatch run.sbatch
+#SBATCH --job-name=sn_method
 #SBATCH --partition=cpu_short
 #SBATCH --account=torch_pr_347_courant
-#SBATCH --cpus-per-task=8
-#SBATCH --mem=8G
-#SBATCH --time=01:30:00
-#SBATCH --output=results/%j.out
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONWARNINGS=ignore
+#SBATCH --cpus-per-task=32
+#SBATCH --mem=16G
+#SBATCH --time=06:00:00
+#SBATCH --output=/scratch/ql2221/Claude/Supernova/logs/%x_%j.out
+set -euo pipefail
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONWARNINGS=ignore PYTHONUNBUFFERED=1
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")}"
-PY=${PY:-python}
-$PY fit.py && $PY evaluation.py --split heldout && $PY evaluation.py --split dev
+PY=${PY:-/scratch/ql2221/envs/supernova/bin/python}
+STEPS=${STEPS:-"prior fit evaluate figures"}
+for step in $STEPS; do
+  echo "=== $step $(date)"
+  case $step in
+    prior)    $PY prior.py ;;
+    fit)      $PY fit.py ${FIT_ARGS:-} ;;
+    evaluate) $PY evaluate.py --split heldout && $PY evaluate.py --split dev ;;
+    figures)  $PY figures.py ;;
+  esac
+done
+echo "=== done $(date)"
