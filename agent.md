@@ -49,7 +49,7 @@ Read the data with `snprep.load.ModelDataset().ot_measures(name, window=(3000, 1
 | Path | Content |
 |---|---|
 | `replicate_paper_results/` | self-contained replication of the paper: data pipeline (`snprep/`, `scripts/`, `data/`), replication code (`otrep/`, `fig*.py`), results (`outputs/`), docs (`README.md`, `methods.md`, `replicate_results.md`) |
-| `NYU_Poster/` | poster (`poster.tex`) and its code (`code/`: fit on dev models, evaluate on held-out models) |
+| `NYU_Poster/` | poster (`poster.tex`) and the method's code (`code/`, see "Poster method" below) |
 | `physically_motivated_wfr_loss.tex` | notes on the WFR loss (method; Overleaf-synced) |
 
 ## Recreating the replication
@@ -83,8 +83,103 @@ Details in `replicate_paper_results/README.md`. The figure step takes about 12 m
 4. `outputs/example_supernova_spectrum.png` has no script that produces it.
 5. The section "Paired test of hidden brightness" at the end of `replicate_results.md` refers to code (`wfr/`) and
    a README section in the older OT_project repository that are not in this repo.
-6. `NYU_Poster/code/Constraint_UOT_Solver.py`'s self-check (`__main__`) imports `wfr/geodesic.py`, which is not in
-   this repo.
+
+## Poster method (`NYU_Poster/code/`, status 2026-12-06)
+
+The old poster code (`Constraint_UOT_Solver.py`, etc.) was replaced; it is in git history at commit 043cff1. The new
+code was written from the poster's Methodology, not from the old solver. Nothing of it is committed yet.
+
+**Method as implemented (version 1):** least action between f_a and f_b in x = ln(λ/λ0) with ρ = λf, the
+unbalanced continuity equation, action ∫∫ (w² + δ²(g − g_phys)²) ρ dx ds, and the brightness Σρ_α = F_t imposed as a
+constraint. Decisions taken with the user:
+- **Grid:** the native 1400 bins of 5 Å; cell masses M_j = f_j Δλ_j; the window is closed (zero flux at 3000 and
+  10000 Å).
+- **g_phys:**
+  - T_a and T_b come from a least-squares Planck fit to log f_a and log f_b.
+  - T(s) is linear in s.
+  - The scale S(s) makes the black body match F_a, F_t and F_b, with log F piecewise linear in s.
+  - g_phys = ∂_s log[S·B_λ(T)], in a discrete form that makes a pure black-body path cost exactly 0.
+- **δ:**
+  - Physical prior δ0 = σ_ω/σ_g from dev pairs (`prior.py`): c·δ0 ≈ 5,600 km/s.
+  - δ is then fitted on the 16 dev models only, as the single fitted parameter.
+- **Solver:**
+  - Finite volume in space; K time steps with a node exactly at α.
+  - Newton's method with a log barrier on the masses, starting from a large barrier weight and shrinking it by 10×
+    per stage.
+  - The brightness is an equality row of each Newton step.
+  - Linear solves use a banded Cholesky after a cell-major reordering. SuperLU's default pivoting was about 1000×
+    slower.
+  - Warm starts across δ.
+- **Fit and evaluation:**
+  - The fit uses K = 8; evaluation uses K = 16. From K = 8 to 32 the mean error moves about 0.02 pp.
+  - The δ search is coarse-to-fine: 7 values from δ0/100 to 10·δ0, then ±10^0.25 around the best.
+  - The g_phys = 0 ablation was dropped at the user's request.
+
+**Files:**
+
+| File | Content |
+|---|---|
+| `data.py` | Triplets, split, the Eq. 4 error `eps`, the absolute error `eps_abs` (Σ\|Δf\| / F_t), the type-balanced `table`, the ln-λ grid. |
+| `blackbody.py` | Planck fit and the reference path R and g_phys. |
+| `solver.py` | `solve(...)`. |
+| `baselines.py` | Linear, geometric and "OT" (2024), all rescaled to F_t. |
+| `prior.py` | σ_ω, σ_g and δ0, from dev pairs only. |
+| `fit.py` | The δ search on dev. |
+| `evaluate.py` | Tables and saved predictions. |
+| `tables.py` | Both error measures, from the saved predictions. |
+| `figures.py` | `example_heldout.png` and `delta_dev.png`. |
+| `tests/test_solver.py` | 6 checks (CVXPY agreement, black-body path free, exact brightness, Fisher–Rao and large-δ limits); all pass. |
+| `run.sbatch` | Runs the steps; `STEPS="fit evaluate figures" sbatch run.sbatch`. |
+
+Results are in `code/results/`; per-test errors and predictions are in `/scratch/ql2221/Claude/Supernova/method/`.
+cvxpy and clarabel were installed into the env for the tests.
+
+**Results of version 1 (Slurm 25864187).**
+- The fitted δ is at the small-δ plateau, c·δ ≈ 32 km/s. Dev error is flat for c·δ ≤ 1,000 km/s and rises above it
+  (10.93% at δ0, 15.8% at 56,000 km/s), so transport does not help.
+- Counts: 258 held-out triplets (102 II, 156 Ia) and 844 dev. The poster's 253/838 is wrong.
+
+Held-out (relative = Eq. 4; absolute = Σ|Δf| / F_t; %, type-balanced, true F_t given):
+
+| Method | Relative II | Relative Ia | Relative all | Absolute II | Absolute Ia | Absolute all |
+|---|---|---|---|---|---|---|
+| Linear | 4.96 | 11.58 | 8.27 | 3.25 | 8.73 | 5.99 |
+| "OT" (2024) | 4.09 | 10.43 | 7.26 | 2.99 | 8.04 | 5.51 |
+| Geometric | **3.89** | **10.42** | **7.15** | **2.91** | **8.04** | **5.47** |
+| Ours v1 | 4.61 | 10.49 | 7.55 | 3.15 | 9.06 | 6.11 |
+
+Dev, relative (Eq. 4): ours 10.74, geometric 8.29, "OT" 8.36, linear 10.85.
+
+**Diagnosis.**
+- With no transport, the growth cost decides how each bin averages over time. A cost ∫ρ^q g² dx gives a power mean
+  with p = q/2.
+- The poster's ρ-weighted cost (q = 1) gives a square-root mean of f/R on a time axis warped by R. Measured, it
+  behaves like the linear mean relative to the black body (7.55).
+- Eq. 4 rewards log-space averaging. Closed-form power means on held-out, rescaled:
+  - plain: p = 1: 8.91, p = ½: 7.89, p = 0: 7.15;
+  - relative to the black body: p = 1: 7.55, p = ½: 7.37, p = 0: 7.24 (Ia 10.16, the best Ia of anything; II 4.31).
+- Neither a smaller δ nor finer time steps fixes this: δ only switches transport on or off.
+
+**Next step (approved by the user, not started).** Version 2 makes the growth cost unweighted and keeps the transport
+cost weighted:
+  𝒜 = ∫∫ w² ρ/F(s) dx ds + δ² (1/|X|) ∫∫ (g − g_phys)² dx ds
+- **Normalization:** F(s) is the known log-linear brightness path through F_a, F_t, F_b. With this choice, δ stays a
+  length in ln λ.
+- **The problem is no longer convex** ((z/ρ)² has a negative Hessian determinant). Use the same Newton framework with
+  Gauss–Newton/Levenberg–Marquardt steps (the objective is a sum of squares). Start from the no-transport optimum
+  (≈ geometric mean relative to the black body) and warm-start up through δ. Check a few triplets against random
+  starts for local minima.
+- **Prior:** recompute σ_g as the RMS growth departure averaged uniformly over ln λ; σ_ω is unchanged.
+- **Tests:** replace the CVXPY test (it needs a convex problem) with three checks: the no-transport limit equals its
+  closed form, a black-body path costs 0, and the brightness is exact.
+- **Run:** refit δ on dev (K = 8), evaluate held-out and dev (K = 16) with both error measures, and keep version 1's
+  numbers for comparison.
+
+**Poster fixes to make on Overleaf:**
+- Eq. (2) still says "ω_s = f/λ".
+- The velocity is written w_s in Eq. (2) but ω_s in Eq. (3).
+- The source term has ρ_t where it should be ρ_s.
+- The triplet counts should be 258/844, not 253/838.
 
 ## Working rules
 
@@ -92,3 +187,4 @@ Details in `replicate_paper_results/README.md`. The figure step takes about 12 m
 - Keep the 6 held-out models out of any parameter choice.
 - Large outputs go to `/scratch`, not `/home` (the home file quota is tight).
 - Do not commit `data/raw`, `data/processed` or `__pycache__`.
+- Design methods from the poster/paper, not from old code; walk through design choices with the user one at a time.

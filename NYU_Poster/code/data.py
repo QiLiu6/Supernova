@@ -98,3 +98,12 @@ def table(df, by="method", value="eps"):
     m = df.groupby([by, "type", "model"])[value].mean().groupby([by, "type"]).mean().unstack()
     m["all"] = m[["II", "Ia"]].mean(axis=1)
     return m
+
+
+def eps_abs(truth, est):
+    """Absolute spectral error: sum of |f_pred - f_true| over the bins divided by the brightness F_t, in %.
+
+    Unlike Eq. 4 it weights bins by their flux (faint UV bins count little); both spectra sum to F_t, so it is the
+    L1 distance of the unit-sum shapes (0-200%).
+    """
+    return 100 * float(np.sum(np.abs(est - truth)) / np.sum(truth))
