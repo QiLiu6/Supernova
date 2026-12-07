@@ -116,7 +116,7 @@ day 0 is the brightest day to the star.
   \begin{block}{Methodology}
 
     \begin{itemize}
-        \item Previously, (Ramirez et al. 2024) ,on a high level, considered first normalizing both spectra: 
+        \item Previously, (Ramirez et al. 2024), on a high level, considered first normalizing both spectra: 
             \begin{equation*}
                 \tilde{f}_a (\lambda)= \frac{f_a (\lambda)}{F_a} \qquad \tilde{f}_b (\lambda)= \frac{f_b (\lambda)}{F_b}
             \end{equation*}
@@ -135,7 +135,7 @@ day 0 is the brightest day to the star.
         \end{equation}
         \item Motivated by the Doppler approximation, $\Delta x \approx \frac{\Delta\lambda}{\lambda}\approx \frac{\Delta u}{c}.$  We introduce the change of variable $x=\log(\lambda/\lambda_0), \rho_s(x) = \lambda(x)f_s(\lambda(x))$ and equation (1) becomes:
     \begin{equation}
-    \partial_s\rho_s(x)+\partial_x(w_s(x)\rho_s(x))=g_s(x)\rho_t(x), \quad \omega_s(x) = \frac{f_s(\lambda(x))}{\lambda(x)}
+    \partial_s\rho_s(x)+\partial_x(w_s(x)\rho_s(x))=g_s(x)\rho_t(x), \quad \omega_s(x) = \frac{v_s(\lambda(x))}{\lambda(x)}
     \end{equation}
         \item We define the physically informed action to be:
         \begin{equation}
@@ -173,6 +173,83 @@ Ours                       & ? & ? & ? \\
 \end{center}
 Development (838 triplets): ours ?, geometric ?, ``OT'' ?, linear ?. 
   \end{exampleblock}
+    
+\begin{block}{Physically Informed Unbalanced Barycenter}
+
+We define the unbalanced transportation cost between two spectra as
+\begin{align}
+    \mathcal{U}_{\tau}(f,g)
+    = \inf_{\gamma\geq 0} \bigg\{
+    &\int_{\Lambda^2}
+    \left(\log\frac{\lambda_1}{\lambda_2}\right)^2
+    d\gamma(\lambda_1,\lambda_2) \\
+    &+ \mathrm{KL}_{\tau}(\gamma_1\Vert f)
+    + \mathrm{KL}_{\tau}(\gamma_2\Vert g)
+    \bigg\},
+\end{align}
+where $\gamma_1,\gamma_2$ are the marginals of $\gamma$, and
+\begin{equation}
+    \mathrm{KL}_{\tau}(p\Vert q)
+    = \int_{\Lambda} \tau(\lambda)
+    \left(p\log\frac{p}{q}-p+q\right)d\lambda.
+\end{equation}
+
+\textbf{Physically informed reaction cost.}
+Let $B(\lambda,T)$ denote Planck's blackbody radiation function
+and define its normalized counterpart
+\begin{equation}
+    \widetilde{B}(\lambda,T)
+    = \frac{B(\lambda,T)}
+    {\int_{\Lambda}B(\eta,T)d\eta}.
+\end{equation}
+We set the wavelength-dependent reaction coefficient to
+\begin{equation}
+    \tau(\lambda)
+    = \frac{\sigma_\omega^2}{
+    \sigma_{\log T}^2
+    \left|
+    \frac{\partial\log\widetilde{B}(\lambda,T_t)}
+         {\partial\log T_t}
+    \right|^2+\sigma_0^2},
+\end{equation}
+where $\sigma_\omega$ and $\sigma_{\log T}$ characterize
+relative wavelength and temperature variations, and
+$\sigma_0>0$ accounts for residual intensity variations.
+This makes intensity creation and destruction less costly
+at wavelengths that are more sensitive to temperature changes.
+
+\textbf{Physically informed reference spectra.}
+To account for the expected evolution of the blackbody
+continuum, we define the multiplicative correction
+\begin{equation}
+    R_{r\to t}(\lambda)
+    = \frac{F_t}{F_r}
+    \frac{\widetilde{B}(\lambda,T_t)}
+         {\widetilde{B}(\lambda,T_r)},
+    \qquad r\in\{a,b\}.
+\end{equation}
+The corrected spectra $R_{a\to t}f_a$ and $R_{b\to t}f_b$
+account for the expected continuum evolution while
+preserving the observed spectral features.
+The endpoint temperatures $T_a,T_b$ are estimated by
+blackbody fitting, and
+$T_t=(1-\alpha)T_a+\alpha T_b$.
+
+\textbf{Brightness-constrained barycenter.}
+We reconstruct the intermediate spectrum by solving
+\begin{align}
+    \hat{f}_t
+    = \arg\min_{f\geq 0}\quad
+    &(1-\alpha)\mathcal{U}_{\tau}(R_{a\to t}f_a,f)\\
+    &+\alpha\mathcal{U}_{\tau}(R_{b\to t}f_b,f)\\
+    \text{s.t.}\quad
+    &\int_{\Lambda}f(\lambda)d\lambda=F_t,
+\end{align}
+where $\alpha=(t-a)/(b-a)$.
+
+\end{block}
+
+
 \end{column}
 \separatorcolumn
 \end{columns}
