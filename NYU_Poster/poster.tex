@@ -44,9 +44,9 @@
 
 \author{Yixiao Feng, Sara Vargas, Qi Liu}
 
-\institute{\href{https://github.com/Newtonpula/OT_project}{Github : Newtonpula/OT\_project} }
+\institute{L2MD Fall 2026 \qquad \href{https://github.com/Newtonpula/OT_project}{Github : Newtonpula/OT\_project} }
 
-\footercontent{L2MD, Fall 2026}
+\footercontent{ Contibutions: Yixiao Feng - Data and literature review, Qi Liu - Methodology , Sara Vargas - Model evaluation and visualization }
 
  \logoleft{\includegraphics[height=5cm]{logos/nyu_long_white.png}}
 % Right: funding agencies and other affilations 
@@ -68,9 +68,15 @@
            \item The spectrum $f_t(\lambda): \mathbb{R}^+ \times \mathbb{R}^+ \to \mathbb{R}^+$ is the intensity of the signal with wavelength $\lambda$ captured by telescope at time $t$.
            \item The brightness is defined as $F_t= \int f_t(\lambda) d\lambda$
    \end{itemize}
+
+   \begin{figure}
+    \begin{center}\includegraphics[width=0.7\linewidth]{figures/supernova.pdf}
    
-    \begin{center}\includegraphics[width=0.8\linewidth]{figures/supernova.pdf}\end{center}
-    
+    \caption{Spectra at selected phases for one Type Ia and one Type II model}
+     \label{fig:spectral-evolution}
+    \end{center}
+
+    \end{figure}
   \end{block}
 
   \begin{block}{Task }
@@ -78,8 +84,17 @@ Given two spectra $f_a$,  $f_b$ and brightness $F_t$ at time $a < t < b$, predic
 \textbf{Why is brightness known? }Brightness measurements are more temporally dense than spectrometry. \\
 \textbf{Procedure:} The training-testing data split and error metric, used for evaluation of reconstruction quality follow the procedure from (Ramirez et al. 2024). 
 
+     
+     
+  \begin{figure}
+    \begin{center}\includegraphics[width=0.7\linewidth]{NYU_Poster/figures/triplet.png}
+\caption{Interpolation task example for held-out example}
+    \label{fig:interpolation-task}
+    
 
-    \begin{center}\includegraphics[width=0.8\linewidth]{NYU_Poster/figures/triplet.png}\end{center}
+    \end{center}
+
+    \end{figure}
   \end{block}
 
 \begin{block}{Data}
@@ -95,7 +110,6 @@ Time range$^*$ & $-5$ to $30$ d & $-120$ to $0$ d\\
 spectra per model / total & 12--14 / 199 & 20--27 / 138\\
 Time spacing (measurement frequency) & 2.7 d & 4.6 d\\
 \bottomrule
-day 0 is the brightest day to the star.
 \end{tabular}
 \end{center}
 
@@ -139,13 +153,13 @@ day 0 is the brightest day to the star.
             \mathcal{A} [\rho_s(x) , \omega_s(x), g_s(x)] = \int_0^1 \Big(\omega_s^2(x) + \delta^2 |g_s(x) - g_{phys}(x)|^2\Big)\rho_s(x) ~dx ~ds
         \end{equation}
         \item Where $g_{phys}(x)$ is given by black body radiation, and the WFR coefficient $\delta = \frac{\sigma_\omega}{\sigma_g}$ measures the cost of transporting across wavelengths relative to the cost of creating/destroying mass within a wavelength. In addition, we have the brightness constraint for some $t\in[0,1]$. 
-        \item In full generality, we are completing the interpolation task by solving the following optimization problem:
+        \item In full generality, we are completing the interpolation task by solving:
         \begin{align}
             \hat{\rho}_s(\lambda) = \arg \min_{\rho_s(x) \in D} &\mathcal{A} [\rho_s(x) , \omega_s(x), g_s(x)] \\
             D = \Big\{\Big(\rho_s(x) , \omega_s(x), g_s(x)\Big) &\Big| ~\text{eq(2) holds and} \int \rho_t dx = F_t\Big\}
         \end{align}
     \end{itemize}
-    In the following section, Arithmetic and geometric mean are both interpolations of each wavelength. "OT" is the method explained here. Exact $W_2$ OT is "OT" with Sinkhorn iterations running till convergence. PIOT v1 is done exactly as described in the methodology section. PIOT v2 is v1 but with equation (3) modified by only weighting $\omega$ by $\rho$ but not $g$. Ironically, the version of our method that performs the best is also technically not OT.
+    In the following section, arithmetic and geometric mean are both interpolations of each wavelength. "OT" is the method explained here. Exact $W_2$ OT is "OT" with Sinkhorn iterations running till convergence. PIOT v1 is done exactly as described in the methodology section. PIOT v2 is v1 but with equation (3) modified by only weighting $\omega$ by $\rho$ but not $g$. Ironically, the version of our method that performs the best is also technically not OT.
   \end{block}
 \end{column}
 
@@ -154,8 +168,9 @@ day 0 is the brightest day to the star.
 \begin{column}{\colwidth}
 
  \begin{exampleblock}{Results}
-Mean relative spectral residual on 6 held-out models, 253 triplets (98 II, 155 Ia).
+
 \begin{center}
+Mean relative spectral residual, 6 held-out models (98 II, 155 Ia).
 \setlength{\tabcolsep}{16pt}\renewcommand{\arraystretch}{1.35}\large
 \begin{tabular}{@{}lrrr@{}}
 \toprule
@@ -176,19 +191,16 @@ PIOT v2 (unweighted growth) & 4.30 & \textbf{9.98} & \textbf{7.14} \\
 
 \begin{figure}
     \centering
-    \includegraphics[width=\linewidth]{NYU_Poster/figures/triplet_middle_comparison.png}
-    \caption{Comparison between middle predictions of V2, "OT" and Geometric mean}
+    \includegraphics[width=\linewidth]{NYU_Poster/figures/piot-side-by-side.png}
+    \caption{Reconstruction of held-out Type Ia DDC10 spectrum.  }
     \label{fig:ddc10-interpolation}
 \end{figure}
 
 
 \begin{figure}
     \centering
-    \includegraphics[width=\linewidth]{NYU_Poster/figures/triplet_errors_v2_paper_ot_geometric_w2.png}
-    \caption{Interpolation across a 27.1-day gap for the held-out Type Ia
-    model DDC10. In this example, v2 reduces the mean relative error from
-    41.50\% (Paper OT) to 28.94\%, with the clearest improvement at longer
-    wavelengths.}
+    \includegraphics[width=\linewidth]{NYU_Poster/figures/error.png}
+    \caption{Absolute relative error by wavelength for held-out example.  }
     \label{fig:ddc10-interpolation}
 \end{figure}
 
@@ -197,10 +209,10 @@ PIOT v2 (unweighted growth) & 4.30 & \textbf{9.98} & \textbf{7.14} \\
 
 
 \begin{block}{Limitation and Future Work}
-    
+    We presented an effort to model evolution of measures driven by physical processes using tools developed in optimal transport. We do not believe we have captured the evolution of supernovae spectra in our approach and the gain is purely statistical rather than mechanistic. More novel approach is needed to apply optimal transport theory to physically driven processes.
 \end{block}
 
-
+{\footnotesize \textbf{References:} Ramirez et al.\ (2024), \textit{A novel optimal transport-based approach for interpolating spectral time series}, Astronomy \& Astrophysics; Dessart et al.\ (2013, 2014), CMFGEN supernova simulations.}
 \end{column}
 \separatorcolumn
 \end{columns}
