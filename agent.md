@@ -2,7 +2,7 @@
 
 Agent guide for this repository (github.com/QiLiu6/Supernova). Read this first.
 
-Class project (L2MD, NYU, Fall 2026; Yixiao Fan, Sara Vargas, Qi Liu). Poster: `NYU_Poster/poster.tex`.
+Class project (L2MD, NYU, Fall 2026; Yixiao Feng, Sara Vargas, Qi Liu). Poster: `NYU_Poster/poster.tex`.
 Baseline paper: M. Ramirez et al. 2024, *A novel optimal transport-based approach for interpolating spectral time
 series*, A&A, [arXiv:2409.10701](https://arxiv.org/abs/2409.10701); authors' code github.com/mramirezz/STS_OT.
 

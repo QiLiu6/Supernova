@@ -1,0 +1,66 @@
+# LaTeX build files (latexmk, pdfLaTeX, LuaLaTeX, XeLaTeX, BibTeX, Biber).
+# Sources stay tracked: .tex, .bib, .sty, .cls, .bst.
+# PDFs are not ignored in general: NYU_Poster/figures/ holds figure PDFs the poster needs.
+
+## Core
+*.aux
+*.fls
+*.fmt
+*.lof
+*.log
+*.lot
+*.out
+*.toc
+
+## Intermediate output (DVI, XeLaTeX, epstopdf conversions such as NSF-eps-converted-to.pdf)
+*.dvi
+*.xdv
+*-converted-to.*
+
+## Bibliography
+*.bbl
+*.bbl-SAVE-ERROR
+*.bcf
+*.bcf-SAVE-ERROR
+*.blg
+*-blx.aux
+*-blx.bib
+*.run.xml
+
+## latexmk and SyncTeX
+*.fdb_latexmk
+*.synctex
+*.synctex(busy)
+*.synctex.gz
+*.synctex.gz(busy)
+*.pdfsync
+
+## Beamer
+*.nav
+*.pre
+*.snm
+*.vrb
+
+## Packages
+# hyperref
+*.brf
+# makeidx
+*.idx
+*.ilg
+*.ind
+# glossaries
+*.acn
+*.acr
+*.alg
+*.glg
+*.glo
+*.gls
+*.ist
+# algorithm2e, listings, todonotes, amsthm
+*.loa
+*.lol
+*.tdo
+*.thm
+# minted
+_minted*/
+*.pyg
