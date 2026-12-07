@@ -68,3 +68,22 @@ def reference(M_a, M_b, alpha, F_t, edges, times, T_a=None, T_b=None):
     dt = np.diff(times)
     g = (R[1:] - R[:-1]) / (dt[:, None] * 0.5 * (R[1:] + R[:-1]))
     return dict(R=R, g_phys=g, T=T, T_a=T_a, T_b=T_b)
+
+
+# --- Version 3 (physically informed unbalanced barycenter) -------------------------------------------------------
+
+def normalized(edges, T):
+    """Btilde: black-body bin masses divided by their sum over the window, shape T.shape + (n,)."""
+    B = bin_masses(edges, T)
+    return B / B.sum(-1, keepdims=True)
+
+
+def dlog_normalized(edges, T, h=1e-4):
+    """d log Btilde_j / d log T at T (central difference in log T; Btilde is smooth in T)."""
+    T = float(T)
+    return (np.log(normalized(edges, T * np.exp(h))) - np.log(normalized(edges, T * np.exp(-h)))) / (2 * h)
+
+
+def correction(edges, T_r, T_t, F_r, F_t):
+    """R_{r->t} = (F_t / F_r) Btilde(T_t) / Btilde(T_r), per bin."""
+    return (F_t / F_r) * normalized(edges, T_t) / normalized(edges, T_r)
