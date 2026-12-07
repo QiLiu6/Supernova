@@ -87,7 +87,7 @@ Details in `replicate_paper_results/README.md`. The figure step takes about 12 m
 ## Poster method (`NYU_Poster/code/`, status 2026-12-06)
 
 The old poster code (`Constraint_UOT_Solver.py`, etc.) was replaced; it is in git history at commit 043cff1. The new
-code was written from the poster's Methodology, not from the old solver. Nothing of it is committed yet.
+code was written from the poster's Methodology, not from the old solver.
 
 **Method as implemented (version 1):** least action between f_a and f_b in x = ln(λ/λ0) with ρ = λf, the
 unbalanced continuity equation, action ∫∫ (w² + δ²(g − g_phys)²) ρ dx ds, and the brightness Σρ_α = F_t imposed as a
@@ -121,15 +121,16 @@ constraint. Decisions taken with the user:
 |---|---|
 | `data.py` | Triplets, split, the Eq. 4 error `eps`, the absolute error `eps_abs` (Σ\|Δf\| / F_t), the type-balanced `table`, the ln-λ grid. |
 | `blackbody.py` | Planck fit and the reference path R and g_phys. |
-| `solver.py` | `solve(...)`. |
+| `solver.py` | `solve(...)` (v1), `solve_v2(...)` and `no_transport(...)` (v2). |
 | `baselines.py` | Linear, geometric and "OT" (2024), all rescaled to F_t. |
 | `prior.py` | σ_ω, σ_g and δ0, from dev pairs only. |
 | `fit.py` | The δ search on dev. |
 | `evaluate.py` | Tables and saved predictions. |
 | `tables.py` | Both error measures, from the saved predictions. |
 | `figures.py` | `example_heldout.png` and `delta_dev.png`. |
-| `tests/test_solver.py` | 6 checks (CVXPY agreement, black-body path free, exact brightness, Fisher–Rao and large-δ limits); all pass. |
-| `run.sbatch` | Runs the steps; `STEPS="fit evaluate figures" sbatch run.sbatch`. |
+| `tests/test_solver.py` | v1: 6 checks (CVXPY agreement, black-body path free, exact brightness, Fisher–Rao and large-δ limits); all pass. |
+| `tests/test_solver_v2.py` | v2: 16 checks (see Version 2); all pass. |
+| `run.sbatch` | Runs the steps; `STEPS="fit evaluate figures" sbatch run.sbatch`; `VERSION=v2` for version 2. |
 
 Results are in `code/results/`; per-test errors and predictions are in `/scratch/ql2221/Claude/Supernova/method/`.
 cvxpy and clarabel were installed into the env for the tests.
@@ -160,20 +161,62 @@ Dev, relative (Eq. 4): ours 10.74, geometric 8.29, "OT" 8.36, linear 10.85.
   - relative to the black body: p = 1: 7.55, p = ½: 7.37, p = 0: 7.24 (Ia 10.16, the best Ia of anything; II 4.31).
 - Neither a smaller δ nor finer time steps fixes this: δ only switches transport on or off.
 
-**Next step (approved by the user, not started).** Version 2 makes the growth cost unweighted and keeps the transport
-cost weighted:
-  𝒜 = ∫∫ w² ρ/F(s) dx ds + δ² (1/|X|) ∫∫ (g − g_phys)² dx ds
-- **Normalization:** F(s) is the known log-linear brightness path through F_a, F_t, F_b. With this choice, δ stays a
-  length in ln λ.
-- **The problem is no longer convex** ((z/ρ)² has a negative Hessian determinant). Use the same Newton framework with
-  Gauss–Newton/Levenberg–Marquardt steps (the objective is a sum of squares). Start from the no-transport optimum
-  (≈ geometric mean relative to the black body) and warm-start up through δ. Check a few triplets against random
-  starts for local minima.
-- **Prior:** recompute σ_g as the RMS growth departure averaged uniformly over ln λ; σ_ω is unchanged.
-- **Tests:** replace the CVXPY test (it needs a convex problem) with three checks: the no-transport limit equals its
-  closed form, a black-body path costs 0, and the brightness is exact.
-- **Run:** refit δ on dev (K = 8), evaluate held-out and dev (K = 16) with both error measures, and keep version 1's
-  numbers for comparison.
+**Version 2 (done 2026-12-06, Slurm 25868268): unweighted growth cost.**
+  𝒜 = ∫∫ w² ρ/F(s) dx ds + δ² (1/|X|) ∫∫ (g − g_phys)² dx ds,  F(s) the log-linear brightness path through F_a, F_t, F_b.
+- **Code:** `solver.solve_v2`, `solver.no_transport`; `--version v2` in `prior.py`, `fit.py`, `evaluate.py`,
+  `tables.py`; `VERSION=v2 STEPS="prior fit evaluate tables" sbatch run.sbatch`. v2 outputs carry a `_v2` suffix and
+  v1 outputs are unchanged.
+- **Discretization (chosen with the user):** growth per step = created mass Z over the logarithmic mean
+  Λ(M_k, M_k+1), and dt·g_phys = ln(R_k+1/R_k). Without transport, Z/Λ = Δln M exactly, so the δ → 0 limit is exact
+  for every K and a black-body path costs exactly 0.
+- **Brightness (chosen with the user):** kept as a hard constraint. With an unweighted cost its Lagrange condition is
+  ln M_j − ŷ_j = c·M_j/h_j, so the correction falls mostly on the bright bins (Lambert-W closed form,
+  `no_transport`); it is not a uniform rescaling.
+- **Solver:** Newton with the exact Hessian when it is positive definite, Gauss–Newton otherwise, projected on the
+  brightness row, banded Cholesky, started from the closed-form no-transport path.
+- **Prior:** σ_g averaged uniformly over ln λ: δ0 = 0.0164 (c·δ0 = 4,900 km/s), in `results/prior_v2.json`.
+- **Tests:** `tests/test_solver_v2.py`, 16 tests; with v1's 6, all 22 pass. They check the log-mean derivatives, the
+  closed form against an independent SLSQP solve, that a black-body path is free, the exact brightness, the action
+  against a loop formula, local optimality, random starts, and the degeneracy below.
+
+**Finding: version 2 is ill-posed once transport matters.** Growth is unweighted and transport is ρ-weighted, so the
+cheapest path empties faint cells by transport, where Z = 0 and growth costs nothing, and refills them later. The
+infimum has M → 0 and there is no minimizer. On dev spectra this starts at c·δ ≈ 150 km/s (94 of 844 solves fail)
+and is widespread at 490 km/s (604 fail). Even a cleanly shifted line never moves: it fades in place, or cells
+empty. The same holds for any growth weight ρ^q with q < 1; v1 (q = 1) is convex and well posed. So the δ search
+for v2 is restricted to δ0·10^{−3…−1}, and only deltas where every dev solve converged are eligible.
+- **Dev fit (K = 8):** flat at 9.756 for c·δ ≤ 49 km/s, then 9.83 and 10.18. The fitted c·δ is 3 km/s, at the
+  plateau, so **v2 = its no-transport limit**.
+
+Held-out (%, type-balanced, true F_t given; relative = Eq. 4, absolute = Σ|Δf| / F_t):
+
+| Method | Relative II | Relative Ia | Relative all | Absolute II | Absolute Ia | Absolute all |
+|---|---|---|---|---|---|---|
+| Linear | 4.96 | 11.58 | 8.27 | 3.25 | 8.73 | 5.99 |
+| "OT" (2024) | 4.09 | 10.43 | 7.26 | 2.99 | **8.04** | 5.51 |
+| Geometric | **3.89** | 10.42 | 7.15 | **2.91** | **8.04** | **5.47** |
+| Geometric relative to the black body, rescaled | 4.31 | 10.16 | 7.24 | 3.14 | 8.36 | 5.75 |
+| Ours v1 | 4.61 | 10.49 | 7.55 | 3.15 | 9.06 | 6.11 |
+| Ours v2 (= no-transport limit) | 4.30 | **9.98** | **7.14** | 3.14 | 8.26 | 5.70 |
+
+Dev, relative (Eq. 4): geometric 8.29, "OT" 8.36, v2 9.76, geometric relative to the black body 9.84, v1 10.74,
+linear 10.85.
+
+**Reading of the results.**
+- v2 ties the geometric mean on held-out and has the best SN Ia score of any method. On dev, the only split we may
+  choose on, the plain geometric mean wins clearly.
+- The difference is SN II: dividing by the black body hurts it on dev (4.88 → 7.69).
+- Neither v1 nor v2 gains anything from transport on Eq. 4.
+- The black-body reference is the larger lever, and it helps Ia but hurts II.
+
+**Barycenter (static) view (discussed 2026-12-06).** Because the brightness is fixed only at α, the problem splits
+exactly at α: ρ_α = argmin_{∫ρ = F_t} (1−α) C(f_a, ρ) + α C(ρ, f_b), where C is the unit-time least action.
+- **v1 with g_phys = 0:** C is WFR / Hellinger–Kantorovich, with static cost
+  4δ² [∫ −log cos²(min(|x−x'|/2δ, π/2)) dγ + KL(γ₁|μ) + KL(γ₂|ν)]. The problem is convex and solvable by
+  unbalanced Sinkhorn with one extra multiplier for the brightness.
+- **With g_phys:** the closest static form is this barycenter of f/R, times R_α. It is exact without transport.
+- **v2:** no static form, consistent with its ill-posedness.
+- **Untried:** the HK barycenter of black-body-divided spectra with the brightness constraint.
 
 **Poster fixes to make on Overleaf:**
 - Eq. (2) still says "ω_s = f/λ".

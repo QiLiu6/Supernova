@@ -8,9 +8,12 @@ Over the (a, b) pairs of the dev triplets (s runs over one gap):
                mean of width 0.05 in ln lambda) and resampled on a uniform ln-lambda grid, are cross-correlated;
                the lag of the correlation peak (|lag| <= 0.1, i.e. 30000 km/s) is the shift per gap; RMS over pairs.
 delta0 = sigma_omega / sigma_g (units of ln lambda; c * delta0 in km/s).
+Version 2 (unweighted growth cost): sigma_g averages r_j^2 uniformly over ln lambda (weights h_j / |X|) instead of
+by flux, as the version 2 growth cost does; sigma_omega is unchanged.
 
-    python prior.py            writes results/prior.json
+    python prior.py [--version v1|v2]     writes results/prior.json (v1) or results/prior_v2.json
 """
+import argparse
 import json
 
 import numpy as np
@@ -23,13 +26,18 @@ DX = 2e-4                       # uniform ln-lambda step for the cross-correlati
 HIGHPASS, MAX_LAG = 0.05, 0.1
 
 
-def growth_departure(M_a, M_b, edges, T_a, T_b):
-    """Flux-weighted RMS of ln(M_b/R_b) - ln(M_a/R_a), R = black body scaled to each spectrum's brightness."""
+def growth_departure(M_a, M_b, edges, T_a, T_b, weight="flux"):
+    """RMS of ln(M_b/R_b) - ln(M_a/R_a), R = black body scaled to each spectrum's brightness; weighted by flux
+    (version 1) or uniformly over ln lambda (weight="lnlambda", version 2)."""
     R_a, R_b = bb.bin_masses(edges, T_a), bb.bin_masses(edges, T_b)
     R_a *= M_a.sum() / R_a.sum()
     R_b *= M_b.sum() / R_b.sum()
     r = np.log(M_b / R_b) - np.log(M_a / R_a)
-    w = 0.5 * (M_a / M_a.sum() + M_b / M_b.sum())
+    if weight == "flux":
+        w = 0.5 * (M_a / M_a.sum() + M_b / M_b.sum())
+    else:
+        w = np.diff(np.log(edges))
+        w = w / w.sum()
     return float(np.sqrt(np.sum(w * r ** 2)))
 
 
@@ -49,6 +57,10 @@ def feature_shift(M_a, M_b, edges, T_a, T_b):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--version", default="v1", choices=["v1", "v2"])
+    args = ap.parse_args()
+    weight = "flux" if args.version == "v1" else "lnlambda"
     models = data.load("dev")
     assert not any(m["heldout"] for m in models.values())
     tests = data.tests(models)
@@ -58,7 +70,7 @@ def main():
         m = models[p.model]
         M_a, M_b = m["mass"][p.i], m["mass"][p.k]
         T_a, T_b = bb.fit_temperature(M_a, m["edges"])[0], bb.fit_temperature(M_b, m["edges"])[0]
-        rows.append(dict(type=p.type, g=growth_departure(M_a, M_b, m["edges"], T_a, T_b),
+        rows.append(dict(type=p.type, g=growth_departure(M_a, M_b, m["edges"], T_a, T_b, weight),
                          w=feature_shift(M_a, M_b, m["edges"], T_a, T_b)))
     out = {}
     for kind in ("Ia", "II", "all"):
@@ -69,7 +81,7 @@ def main():
                          delta0_kms=data.C_KMS * sw / sg, median_abs_shift_kms=data.C_KMS * float(
                              np.median([abs(r["w"]) for r in sel])))
     data.RESULTS.mkdir(exist_ok=True)
-    json.dump(out, open(data.RESULTS / "prior.json", "w"), indent=1)
+    json.dump(out, open(data.RESULTS / ("prior.json" if args.version == "v1" else "prior_v2.json"), "w"), indent=1)
     print(json.dumps(out, indent=1))
 
 
